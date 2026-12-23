@@ -106,11 +106,7 @@ public abstract class MixinContainerEnchantment implements IEasyMagicContainer {
             if (!(cap instanceof EasyMagicItemHandler)) return;
             EasyMagicItemHandler handler = (EasyMagicItemHandler) cap;
             for (int i = 0; i < 2; i++) {
-                ItemStack stack = handler.getStackInSlot(i);
-                if (!stack.isEmpty()) {
-                    this.tableInventory.setInventorySlotContents(i, stack.copy());
-                    handler.setStackInSlot(i, ItemStack.EMPTY);
-                }
+                easymagic$takeStored(handler, i, pos);
             }
             te.markDirty();
             easymagic$syncCapability(worldIn, pos, handler);
@@ -129,15 +125,44 @@ public abstract class MixinContainerEnchantment implements IEasyMagicContainer {
             IItemHandler cap = te.getCapability(CapabilityItemHandler.ITEM_HANDLER_CAPABILITY, null);
             if (!(cap instanceof EasyMagicItemHandler)) return;
             EasyMagicItemHandler handler = (EasyMagicItemHandler) cap;
+            // Only ever adds to what the table holds. This container can close twice (the player dies or
+            // disconnects with it open) or close empty after another player stored items, and neither may
+            // wipe the table. What does not fit stays in the slots for vanilla to hand back to the player.
             for (int i = 0; i < 2; i++) {
                 ItemStack stack = this.tableInventory.getStackInSlot(i);
-                handler.setStackInSlot(i, stack.isEmpty() ? ItemStack.EMPTY : stack.copy());
+                if (stack.isEmpty()) continue;
+                ItemStack left = ItemStack.EMPTY;
+                if (handler.getStackInSlot(i).isEmpty()) {
+                    handler.setStackInSlot(i, stack.copy());
+                } else {
+                    left = handler.insertItem(i, stack.copy(), false);
+                }
                 this.tableInventory.removeStackFromSlot(i);
+                if (!left.isEmpty()) {
+                    this.tableInventory.setInventorySlotContents(i, left);
+                }
             }
             te.markDirty();
             easymagic$syncCapability(this.world, this.position, handler);
         } catch (Exception e) {
             EasyMagic.LOGGER.error("Failed to store enchanting table items at {}", this.position, e);
+        }
+    }
+
+    // Moves one stored stack into the open container. Filling a slot recalculates the offers, where another
+    // mod can throw; each slot is handled alone so a failure on the item never strands the lapis.
+    @Unique
+    private void easymagic$takeStored(EasyMagicItemHandler handler, int slot, BlockPos pos) {
+        ItemStack stack = handler.getStackInSlot(slot);
+        if (stack.isEmpty()) return;
+        handler.setStackInSlot(slot, ItemStack.EMPTY);
+        try {
+            this.tableInventory.setInventorySlotContents(slot, stack);
+        } catch (Exception e) {
+            EasyMagic.LOGGER.error("Failed to update the enchanting table at {} after restoring slot {}", pos, slot, e);
+            if (this.tableInventory.getStackInSlot(slot).isEmpty()) {
+                handler.setStackInSlot(slot, stack);
+            }
         }
     }
 

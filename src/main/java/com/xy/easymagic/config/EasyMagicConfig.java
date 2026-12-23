@@ -11,6 +11,7 @@ public class EasyMagicConfig {
     public static boolean rerollEnabled = true;
     public static int rerollXpCost = 5;
     public static int rerollLapisCost = 1;
+    public static boolean customBookshelfCount = true;
     public static int maxBookshelfCount = 15;
     public static int enchantmentHintCount = -1;
     public static int rerollButtonOffsetX = -42;
@@ -54,12 +55,21 @@ public class EasyMagicConfig {
             0, 64,
             "Lapis lazuli required to reroll enchantments (0 = free)"
         );
+        // EasyMagicMixinPlugin reads this one from the file before this class loads.
+        customBookshelfCount = config.getBoolean(
+            "customBookshelfCount",
+            Configuration.CATEGORY_GENERAL,
+            true,
+            "Use maxBookshelfCount below. Set to false to leave the vanilla enchanting level code untouched, "
+                + "for another mod that changes it (needs a game restart)"
+        );
         maxBookshelfCount = config.getInt(
             "maxBookshelfCount",
             Configuration.CATEGORY_GENERAL,
             15,
-            0, 15,
-            "Number of bookshelves required for maximum level enchantments"
+            0, 100,
+            "Number of bookshelves required for maximum level enchantments (0 = always maximum level). "
+                + "At most 32 vanilla bookshelves fit around one table"
         );
         enchantmentHintCount = config.getInt(
             "enchantmentHintCount",

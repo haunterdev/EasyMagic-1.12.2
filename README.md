@@ -26,6 +26,9 @@ enchanting mods keep working. Tested with:
   
 - [Enchanting Plus](https://www.curseforge.com/minecraft/mc-mods/enchanting-plus)
 
+If another mod changes how bookshelves count toward the enchanting level, set `customBookshelfCount`
+to `false` in `config/easymagic.cfg` and restart. Easy Magic then leaves that calculation alone.
+
 The reroll button only accepts actual lapis lazuli (ore dictionary `gemLapis`). Items that
 other mods allow into the lapis slot, like prismarine crystals, won't let you reroll.
 

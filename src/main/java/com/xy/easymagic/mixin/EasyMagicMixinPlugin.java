@@ -1,11 +1,16 @@
 package com.xy.easymagic.mixin;
 
+import com.xy.easymagic.core.EarlyConfig;
+
+import net.minecraft.launchwrapper.Launch;
+
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 import org.objectweb.asm.tree.ClassNode;
 import org.spongepowered.asm.mixin.extensibility.IMixinConfigPlugin;
 import org.spongepowered.asm.mixin.extensibility.IMixinInfo;
 
+import java.io.File;
 import java.util.List;
 import java.util.Set;
 
@@ -41,6 +46,11 @@ public class EasyMagicMixinPlugin implements IMixinConfigPlugin {
         }
     }
 
+    private static boolean isBookshelfCountEnabled() {
+        File home = Launch.minecraftHome != null ? Launch.minecraftHome : new File(".");
+        return EarlyConfig.getBoolean(new File(home, "config/easymagic.cfg"), "customBookshelfCount", true);
+    }
+
     @Override
     public void onLoad(String mixinPackage) {
     }
@@ -53,7 +63,8 @@ public class EasyMagicMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
         if (mixinClassName.endsWith("MixinEnchantmentHelper")) {
-            return !isClassPresent("enchantmentcontrol.core.EnchantmentControlPlugin");
+            return isBookshelfCountEnabled()
+                    && !isClassPresent("enchantmentcontrol.core.EnchantmentControlPlugin");
         }
 
         if (mixinClassName.endsWith("MixinContainerEnchantmentHints")
