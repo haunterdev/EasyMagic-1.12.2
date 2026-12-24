@@ -1,6 +1,6 @@
 # Easy Magic (1.12.2 Backport)
 
-Backport of [Easy Magic](https://www.curseforge.com/minecraft/mc-mods/easy-magic) by Fuzs to 1.12.2.
+Backport of [Easy Magic](https://modrinth.com/mod/easy-magic) by Fuzs to 1.12.2.
 
 Keeps your item and lapis in the enchanting table when you close the GUI, shows floating item renders around the block, and adds a reroll button for enchantment options at a small lapis + XP cost. Also includes configurable enchantment previews, bookshelf power requirements, and lets you place non-solid blocks between bookshelves and the table without affecting enchantment level.
 
@@ -22,6 +22,13 @@ enchanting mods keep working. Tested with:
   disable themselves automatically since Apotheosis rewrites the enchanting logic; item
   retention and the reroll button keep working
   
+- [So Many Enchantments](https://www.curseforge.com/minecraft/mc-mods/so-many-enchantments), the
+  hints name exactly what you get, also with a raised Enchanting Focus. Upgrade offers and their
+  tokens stay in the table when you close it, and lapis in the slot rerolls the upgrade offers
+
+- [Unique Enchantments](https://www.curseforge.com/minecraft/mc-mods/unique-enchantments), with
+  its Base, Battle and Utils parts
+
 - [EnchantmentControl](https://www.curseforge.com/minecraft/mc-mods/enchantmentcontrol)
   
 - [Enchanting Plus](https://www.curseforge.com/minecraft/mc-mods/enchanting-plus)

@@ -3,7 +3,8 @@ package com.xy.easymagic.mixin;
 import com.xy.easymagic.EasyMagic;
 import com.xy.easymagic.IEasyMagicContainer;
 import com.xy.easymagic.LapisUtil;
-import com.xy.easymagic.compat.EnchantmentControlCompat;
+import com.xy.easymagic.TableOffers;
+import com.xy.easymagic.compat.EnchantTableCompat;
 import com.xy.easymagic.config.EasyMagicConfig;
 import com.xy.easymagic.network.MessageEnchantHints;
 import com.xy.easymagic.network.PacketHandler;
@@ -49,10 +50,7 @@ public abstract class MixinContainerReagentTable implements IEasyMagicContainer 
     @Override
     public boolean easymagic$canReroll(boolean isCreative) {
         ItemStack tableItem = this.reagentTableManager.getInventory().getStackInSlot(0);
-        // isItemEnchanted() only checks the "ench" tag, so it misses enchanted books, which store
-        // their enchantments under "StoredEnchantments". EnchantmentHelper.getEnchantments reads both
-        // (it branches on ENCHANTED_BOOK), so this blocks the reset/reroll on an enchanted book (issue #2).
-        if (tableItem.isEmpty() || tableItem.isItemEnchanted() || !EnchantmentHelper.getEnchantments(tableItem).isEmpty()) {
+        if (tableItem.isEmpty() || TableOffers.isEnchanted(tableItem)) {
             return false;
         }
         if (!isCreative) {
@@ -129,9 +127,9 @@ public abstract class MixinContainerReagentTable implements IEasyMagicContainer 
                 player);
             return;
         }
-        List<EnchantmentData> slot0 = easymagic$buildSlotHints(stack, 0, currentLevels, currentSeed);
-        List<EnchantmentData> slot1 = easymagic$buildSlotHints(stack, 1, currentLevels, currentSeed);
-        List<EnchantmentData> slot2 = easymagic$buildSlotHints(stack, 2, currentLevels, currentSeed);
+        List<EnchantmentData> slot0 = easymagic$buildSlotHints(player, stack, 0, currentLevels, currentSeed);
+        List<EnchantmentData> slot1 = easymagic$buildSlotHints(player, stack, 1, currentLevels, currentSeed);
+        List<EnchantmentData> slot2 = easymagic$buildSlotHints(player, stack, 2, currentLevels, currentSeed);
         PacketHandler.INSTANCE.sendTo(
             new MessageEnchantHints(((Container)(Object)this).windowId, slot0, slot1, slot2), player);
     }
@@ -148,10 +146,11 @@ public abstract class MixinContainerReagentTable implements IEasyMagicContainer 
     }
 
     @Unique
-    private List<EnchantmentData> easymagic$buildSlotHints(ItemStack stack, int slot, int[] levels, int seed) {
+    private List<EnchantmentData> easymagic$buildSlotHints(EntityPlayerMP player, ItemStack stack, int slot,
+                                                          int[] levels, int seed) {
         int level = levels[slot];
         if (level <= 0) return Collections.emptyList();
-        EnchantmentControlCompat.markEnchTableContext();
+        EnchantTableCompat.markEnchTableContext(player);
         Random rand = new Random((long) (seed + slot));
         List<EnchantmentData> list = EnchantmentHelper.buildEnchantmentList(rand, stack, level, false);
         if (list == null) return Collections.emptyList();

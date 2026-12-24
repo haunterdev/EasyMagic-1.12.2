@@ -2,6 +2,7 @@ package com.xy.easymagic.mixin;
 
 import com.google.common.collect.Lists;
 import com.xy.easymagic.LapisUtil;
+import com.xy.easymagic.TableOffers;
 import com.xy.easymagic.XpUtil;
 import com.xy.easymagic.client.GuiButtonReroll;
 import com.xy.easymagic.config.EasyMagicConfig;
@@ -27,7 +28,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.xy.easymagic.compat.EnchantmentControlCompat;
+import com.xy.easymagic.compat.EnchantTableCompat;
 
 import java.util.Collections;
 import java.util.List;
@@ -73,9 +74,7 @@ public abstract class MixinGuiReagentTable extends GuiContainer {
             LapisUtil.getLapisCount(this.reagentTableManager.getInventory().getStackInSlot(1)));
         this.easymagic$rerollButton.setXpAvailable(XpUtil.currentPoints(this.mc.player));
         ItemStack tableItem = this.reagentTableManager.getInventory().getStackInSlot(0);
-        this.easymagic$rerollButton.setItemPresent(!tableItem.isEmpty());
-        this.easymagic$rerollButton.setItemEnchanted(!tableItem.isEmpty()
-            && (tableItem.isItemEnchanted() || !EnchantmentHelper.getEnchantments(tableItem).isEmpty()));
+        this.easymagic$rerollButton.setItemRerollable(!tableItem.isEmpty() && !TableOffers.isEnchanted(tableItem));
         this.easymagic$rerollButton.updateEnabledState(this.mc.player.capabilities.isCreativeMode);
     }
 
@@ -172,7 +171,7 @@ public abstract class MixinGuiReagentTable extends GuiContainer {
         ItemStack stack = this.reagentTableManager.getInventory().getStackInSlot(0);
         int level = this.reagentTableManager.getEnchantabilityLevels()[slot];
         if (stack.isEmpty() || level <= 0) return Collections.emptyList();
-        EnchantmentControlCompat.markEnchTableContext();
+        EnchantTableCompat.markEnchTableContext(this.mc.player);
         Random rand = new Random((long)(this.reagentTableManager.getXpSeed() + slot));
         List<EnchantmentData> enchList = EnchantmentHelper.buildEnchantmentList(rand, stack, level, false);
         if (enchList == null) return Collections.emptyList();

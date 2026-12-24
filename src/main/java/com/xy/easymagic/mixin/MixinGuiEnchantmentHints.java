@@ -1,5 +1,7 @@
 package com.xy.easymagic.mixin;
 
+import com.xy.easymagic.TableOffers;
+import com.xy.easymagic.compat.EnchantTableCompat;
 import com.xy.easymagic.config.EasyMagicConfig;
 import com.xy.easymagic.network.MessageEnchantHints;
 
@@ -20,7 +22,6 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
 
-import com.xy.easymagic.compat.EnchantmentControlCompat;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -56,9 +57,8 @@ public abstract class MixinGuiEnchantmentHints extends GuiContainer {
     private void easymagic$enhanceEnchantTooltip(GuiEnchantment self, List<String> list, int mouseX, int mouseY) {
         ItemStack tableItem = this.container.tableInventory.getStackInSlot(0);
         // Upgrade offers on an enchanted item come from another mod (So Many Enchantments) and are
-        // not vanilla rolls, so no hint is drawn for them (GitHub issue #3).
-        boolean upgradeOffer = !tableItem.isEmpty()
-                && (tableItem.isItemEnchanted() || !EnchantmentHelper.getEnchantments(tableItem).isEmpty());
+        // not vanilla rolls, so no hint is drawn for them.
+        boolean upgradeOffer = TableOffers.isEnchanted(tableItem);
         if (EasyMagicConfig.showEnchantmentHints && EasyMagicConfig.enchantmentHintCount != 1 && !upgradeOffer) {
             for (int slot = 0; slot < 3; slot++) {
                 if (this.isPointInRegion(60, 14 + 19 * slot, 108, 17, mouseX, mouseY)
@@ -90,7 +90,7 @@ public abstract class MixinGuiEnchantmentHints extends GuiContainer {
         ItemStack stack = this.container.tableInventory.getStackInSlot(0);
         int level = this.container.enchantLevels[slot];
         if (stack.isEmpty() || level <= 0) return Collections.emptyList();
-        EnchantmentControlCompat.markEnchTableContext();
+        EnchantTableCompat.markEnchTableContext(this.mc.player);
         Random rand = new Random((long) (this.container.xpSeed + slot));
         List<EnchantmentData> list = EnchantmentHelper.buildEnchantmentList(rand, stack, level, false);
         if (list == null) return Collections.emptyList();

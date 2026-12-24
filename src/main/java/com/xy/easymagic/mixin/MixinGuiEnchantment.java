@@ -2,6 +2,7 @@ package com.xy.easymagic.mixin;
 
 import com.google.common.collect.Lists;
 import com.xy.easymagic.LapisUtil;
+import com.xy.easymagic.TableOffers;
 import com.xy.easymagic.XpUtil;
 import com.xy.easymagic.client.GuiButtonReroll;
 import com.xy.easymagic.config.EasyMagicConfig;
@@ -12,7 +13,6 @@ import net.minecraft.client.gui.inventory.GuiContainer;
 import net.minecraft.client.resources.I18n;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerEnchantment;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.text.TextFormatting;
 
@@ -63,10 +63,8 @@ public abstract class MixinGuiEnchantment extends GuiContainer {
         this.easymagic$rerollButton.setLapisAvailable(
             LapisUtil.getLapisCount(this.container.tableInventory.getStackInSlot(1)));
         this.easymagic$rerollButton.setXpAvailable(XpUtil.currentPoints(this.mc.player));
-        ItemStack tableItem = this.container.tableInventory.getStackInSlot(0);
-        this.easymagic$rerollButton.setItemPresent(!tableItem.isEmpty());
-        this.easymagic$rerollButton.setItemEnchanted(!tableItem.isEmpty()
-            && (tableItem.isItemEnchanted() || !EnchantmentHelper.getEnchantments(tableItem).isEmpty()));
+        this.easymagic$rerollButton.setItemRerollable(TableOffers.canReroll(
+            this.container.tableInventory.getStackInSlot(0), this.container.enchantLevels));
         this.easymagic$rerollButton.updateEnabledState(this.mc.player.capabilities.isCreativeMode);
     }
 

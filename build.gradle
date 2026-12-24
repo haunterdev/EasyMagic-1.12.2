@@ -17,9 +17,15 @@ minecraft {
     mcpMappingChannel = 'stable'
     mcpMappingVersion = '39'
 
+    injectedTags.put('VERSION', project.version)
+
     extraRunJvmArguments.addAll(
         '-ea:com.xy.easymagic'
     )
+}
+
+tasks.injectTags.configure {
+    outputClassName.set("${project.mod_group}.Tags")
 }
 
 repositories {

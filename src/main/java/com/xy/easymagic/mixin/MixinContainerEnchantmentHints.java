@@ -1,15 +1,16 @@
 package com.xy.easymagic.mixin;
 
+import com.xy.easymagic.TableOffers;
+import com.xy.easymagic.compat.EnchantTableCompat;
 import com.xy.easymagic.network.MessageEnchantHints;
 import com.xy.easymagic.network.PacketHandler;
 
 import net.minecraft.enchantment.EnchantmentData;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
-import net.minecraft.init.Items;
 import net.minecraft.inventory.Container;
 import net.minecraft.inventory.ContainerEnchantment;
+import net.minecraft.inventory.IContainerListener;
 import net.minecraft.inventory.IInventory;
 import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.BlockPos;
@@ -23,11 +24,8 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.ModifyArg;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-import com.xy.easymagic.compat.EnchantmentControlCompat;
-
 import java.util.Collections;
 import java.util.List;
-import java.util.Random;
 
 /**
  * Server-side enchantment hint syncing. Kept separate from
@@ -49,6 +47,11 @@ public abstract class MixinContainerEnchantmentHints {
 
     @Shadow
     public int[] enchantLevels;
+
+    @Shadow
+    private List<EnchantmentData> getEnchantmentList(ItemStack stack, int enchantSlot, int level) {
+        throw new AssertionError();
+    }
 
     @Unique
     private EntityPlayerMP easymagic$hintPlayer;
@@ -80,14 +83,27 @@ public abstract class MixinContainerEnchantmentHints {
         return this.xpSeed;
     }
 
+    // A stored item is back in the slot before the container has its window ID and the client its screen, so
+    // its hints are sent when the player starts listening, right after the screen opens.
+    @Inject(method = "addListener", at = @At("RETURN"))
+    private void easymagic$sendHintsOnOpen(IContainerListener listener, CallbackInfo ci) {
+        if (listener == this.easymagic$hintPlayer && !this.tableInventory.getStackInSlot(0).isEmpty()) {
+            easymagic$sendEnchantHints();
+        }
+    }
+
     @Inject(method = "onCraftMatrixChanged", at = @At("RETURN"))
-    private void easymagic$sendEnchantHints(IInventory inventoryIn, CallbackInfo ci) {
+    private void easymagic$sendHintsOnChange(IInventory inventoryIn, CallbackInfo ci) {
+        easymagic$sendEnchantHints();
+    }
+
+    @Unique
+    private void easymagic$sendEnchantHints() {
         if (this.world.isRemote || this.easymagic$hintPlayer == null) return;
         ItemStack stack = this.tableInventory.getStackInSlot(0);
         // An already-enchanted item only gets offers from mods that upgrade enchantments (So Many
-        // Enchantments). Those offers are not vanilla rolls, so a vanilla hint list would be wrong
-        // (GitHub issue #3). Send an empty list and leave that mod's own tooltip alone.
-        if (stack.isEmpty() || stack.isItemEnchanted() || !EnchantmentHelper.getEnchantments(stack).isEmpty()) {
+        // Enchantments). Those offers are not vanilla rolls and have their own tooltip, so they get no hints.
+        if (stack.isEmpty() || TableOffers.isEnchanted(stack)) {
             PacketHandler.INSTANCE.sendTo(
                 new MessageEnchantHints(((Container)(Object)this).windowId,
                     Collections.emptyList(), Collections.emptyList(), Collections.emptyList()),
@@ -102,17 +118,14 @@ public abstract class MixinContainerEnchantmentHints {
             this.easymagic$hintPlayer);
     }
 
+    // Rolls through the container's own method, the one enchantItem uses, so whatever another mod changes in
+    // it shows in the hints as well.
     @Unique
     private List<EnchantmentData> easymagic$buildSlotHints(ItemStack stack, int slot) {
         int level = this.enchantLevels[slot];
         if (level <= 0) return Collections.emptyList();
-        EnchantmentControlCompat.markEnchTableContext();
-        Random rand = new Random((long) (this.xpSeed + slot));
-        List<EnchantmentData> list = EnchantmentHelper.buildEnchantmentList(rand, stack, level, false);
-        if (list == null) return Collections.emptyList();
-        if (stack.getItem() == Items.BOOK && list.size() > 1) {
-            list.remove(rand.nextInt(list.size()));
-        }
-        return list;
+        EnchantTableCompat.markEnchTableContext(this.easymagic$hintPlayer);
+        List<EnchantmentData> list = getEnchantmentList(stack, slot, level);
+        return list == null ? Collections.emptyList() : list;
     }
 }

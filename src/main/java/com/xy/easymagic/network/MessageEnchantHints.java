@@ -46,11 +46,11 @@ public class MessageEnchantHints implements IMessage {
         this.windowId = buf.readInt();
         this.slotEnchants = new List[3];
         for (int slot = 0; slot < 3; slot++) {
-            int size = buf.readByte() & 0xFF;
+            int size = buf.readUnsignedByte();
             List<EnchantmentData> list = new ArrayList<>(size);
             for (int i = 0; i < size; i++) {
-                int id = buf.readShort();
-                int level = buf.readByte();
+                int id = buf.readUnsignedShort();
+                int level = buf.readUnsignedByte();
                 Enchantment ench = Enchantment.getEnchantmentByID(id);
                 if (ench != null) {
                     list.add(new EnchantmentData(ench, level));

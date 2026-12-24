@@ -3,6 +3,7 @@ package com.xy.easymagic.mixin;
 import com.xy.easymagic.EasyMagic;
 import com.xy.easymagic.IEasyMagicContainer;
 import com.xy.easymagic.LapisUtil;
+import com.xy.easymagic.TableOffers;
 import com.xy.easymagic.capability.EasyMagicItemHandler;
 import com.xy.easymagic.config.EasyMagicConfig;
 import com.xy.easymagic.network.MessageCapabilitySync;
@@ -13,7 +14,6 @@ import net.minecraft.entity.player.EntityPlayerMP;
 import net.minecraft.entity.player.InventoryPlayer;
 import net.minecraft.inventory.ContainerEnchantment;
 import net.minecraft.inventory.IInventory;
-import net.minecraft.enchantment.EnchantmentHelper;
 import net.minecraft.item.ItemStack;
 import net.minecraft.tileentity.TileEntity;
 import net.minecraft.util.math.BlockPos;
@@ -29,7 +29,9 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
-@Mixin(ContainerEnchantment.class)
+// Priority above the default 1000 puts the constructor injection after So Many Enchantments' own: restoring
+// a stored item computes the offers, and that mod's upgrade offers need the token slots it adds there.
+@Mixin(value = ContainerEnchantment.class, priority = 1100)
 public abstract class MixinContainerEnchantment implements IEasyMagicContainer {
 
     @Shadow
@@ -44,6 +46,9 @@ public abstract class MixinContainerEnchantment implements IEasyMagicContainer {
     @Shadow
     public int xpSeed;
 
+    @Shadow
+    public int[] enchantLevels;
+
     @Override
     public BlockPos easymagic$getPosition() {
         return this.position;
@@ -51,12 +56,7 @@ public abstract class MixinContainerEnchantment implements IEasyMagicContainer {
 
     @Override
     public boolean easymagic$canReroll(boolean isCreative) {
-        ItemStack tableItem = this.tableInventory.getStackInSlot(0);
-        // isItemEnchanted() only checks the "ench" tag, so it misses enchanted books, which store
-        // their enchantments under "StoredEnchantments". EnchantmentHelper.getEnchantments branches on
-        // ENCHANTED_BOOK and reads both, so it blocks the reset/reroll on an already-enchanted book
-        // (issue #2).
-        if (tableItem.isEmpty() || tableItem.isItemEnchanted() || !EnchantmentHelper.getEnchantments(tableItem).isEmpty()) {
+        if (!TableOffers.canReroll(this.tableInventory.getStackInSlot(0), this.enchantLevels)) {
             return false;
         }
         if (!isCreative) {

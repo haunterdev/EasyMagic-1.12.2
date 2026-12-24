@@ -14,8 +14,6 @@ import net.minecraftforge.fml.common.network.simpleimpl.IMessageHandler;
 import net.minecraftforge.fml.common.network.simpleimpl.MessageContext;
 import net.minecraftforge.fml.relauncher.ReflectionHelper;
 
-import java.lang.reflect.Field;
-
 public class MessageReroll implements IMessage {
 
     public MessageReroll() {
@@ -70,19 +68,11 @@ public class MessageReroll implements IMessage {
 
                 int newSeed = player.world.rand.nextInt();
 
-                // Set player's xpSeed field (same reflection as before)
-                for (String fieldName : ENCHANTMENT_SEED_NAMES) {
-                    try {
-                        Field seedField = ReflectionHelper.findField(
-                            EntityPlayer.class,
-                            fieldName
-                        );
-                        seedField.setAccessible(true);
-                        seedField.setInt(player, newSeed);
-                        break;
-                    } catch (Exception e) {
-                        EasyMagic.LOGGER.warn("Failed to set xpSeed via '{}': {}", fieldName, e.getMessage());
-                    }
+                // The player keeps the seed, so the next table they open rolls the same offers.
+                try {
+                    ReflectionHelper.findField(EntityPlayer.class, ENCHANTMENT_SEED_NAMES).setInt(player, newSeed);
+                } catch (Exception e) {
+                    EasyMagic.LOGGER.warn("Failed to set the player's xpSeed", e);
                 }
 
                 // Delegate container-specific work

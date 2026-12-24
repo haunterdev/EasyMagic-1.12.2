@@ -27,8 +27,7 @@ public class GuiButtonReroll extends GuiButton {
 
     private int lapisAvailable;
     private int xpAvailable;
-    private boolean itemPresent;
-    private boolean itemEnchanted;
+    private boolean itemRerollable;
 
     public GuiButtonReroll(int buttonId, int x, int y) {
         super(buttonId, x, y, BTN_WIDTH, BTN_HEIGHT, "");
@@ -42,17 +41,12 @@ public class GuiButtonReroll extends GuiButton {
         this.xpAvailable = xp;
     }
 
-    public void setItemPresent(boolean present) {
-        this.itemPresent = present;
-    }
-
-    public void setItemEnchanted(boolean enchanted) {
-        this.itemEnchanted = enchanted;
+    public void setItemRerollable(boolean rerollable) {
+        this.itemRerollable = rerollable;
     }
 
     public void updateEnabledState(boolean isCreative) {
-        boolean unusable = !this.itemPresent || this.itemEnchanted;
-        if (unusable) {
+        if (!this.itemRerollable) {
             this.enabled = false;
             return;
         }
@@ -77,7 +71,7 @@ public class GuiButtonReroll extends GuiButton {
         int lapisCost = EasyMagicConfig.rerollLapisCost;
         boolean isCreative = mc.player.capabilities.isCreativeMode;
 
-        boolean unusable = !this.itemPresent || this.itemEnchanted;
+        boolean unusable = !this.itemRerollable;
 
         boolean cantAffordLapis = lapisCost > 0 && this.lapisAvailable < lapisCost;
         boolean cantAffordXp = false;
