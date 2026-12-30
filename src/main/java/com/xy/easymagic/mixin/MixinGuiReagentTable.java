@@ -5,6 +5,7 @@ import com.xy.easymagic.LapisUtil;
 import com.xy.easymagic.TableOffers;
 import com.xy.easymagic.XpUtil;
 import com.xy.easymagic.client.GuiButtonReroll;
+import com.xy.easymagic.client.IRerollScreen;
 import com.xy.easymagic.config.EasyMagicConfig;
 import com.xy.easymagic.network.MessageEnchantHints;
 import com.xy.easymagic.network.MessageReroll;
@@ -35,7 +36,7 @@ import java.util.List;
 import java.util.Random;
 
 @Mixin(GuiReagentTable.class)
-public abstract class MixinGuiReagentTable extends GuiContainer {
+public abstract class MixinGuiReagentTable extends GuiContainer implements IRerollScreen {
 
     @Shadow(remap = false)
     private ContainerReagentTable container;
@@ -46,17 +47,14 @@ public abstract class MixinGuiReagentTable extends GuiContainer {
     @Unique
     private GuiButtonReroll easymagic$rerollButton;
 
-    @Unique
-    private boolean easymagic$buttonInitialized;
-
     protected MixinGuiReagentTable(Container inventorySlotsIn) {
         super(inventorySlotsIn);
     }
 
+    // A resize, or coming back from JEI's recipes, runs initGui again, which empties the button list.
     @Unique
     private void easymagic$ensureButtonInit() {
-        if (easymagic$buttonInitialized) return;
-        easymagic$buttonInitialized = true;
+        if (this.easymagic$rerollButton != null && this.buttonList.contains(this.easymagic$rerollButton)) return;
         if (!EasyMagicConfig.rerollEnabled) return;
         this.easymagic$rerollButton = new GuiButtonReroll(100,
             this.guiLeft + EasyMagicConfig.rerollButtonOffsetX,
@@ -83,10 +81,16 @@ public abstract class MixinGuiReagentTable extends GuiContainer {
         if (this.easymagic$rerollButton == null) return;
         if (mouseButton != 0) return;
         if (this.easymagic$rerollButton.mousePressed(this.mc, mouseX, mouseY)) {
-            this.easymagic$rerollButton.playPressSound(this.mc.getSoundHandler());
-            PacketHandler.INSTANCE.sendToServer(new MessageReroll());
+            this.easymagic$pressReroll();
             ci.cancel();
         }
+    }
+
+    @Override
+    public void easymagic$pressReroll() {
+        if (this.easymagic$rerollButton == null || !this.easymagic$rerollButton.enabled) return;
+        this.easymagic$rerollButton.playPressSound(this.mc.getSoundHandler());
+        PacketHandler.INSTANCE.sendToServer(new MessageReroll());
     }
 
     @Redirect(

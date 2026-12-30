@@ -2,7 +2,7 @@
 
 Backport of [Easy Magic](https://modrinth.com/mod/easy-magic) by Fuzs to 1.12.2.
 
-Keeps your item and lapis in the enchanting table when you close the GUI, shows floating item renders around the block, and adds a reroll button for enchantment options at a small lapis + XP cost. Also includes configurable enchantment previews, bookshelf power requirements, and lets you place non-solid blocks between bookshelves and the table without affecting enchantment level.
+Keeps your item and lapis in the enchanting table when you close the GUI, shows floating item renders around the block, and adds a reroll button for enchantment options at a small lapis + XP cost. R presses the button too, and Controls has the key under Easy Magic. Also includes configurable enchantment previews, bookshelf power requirements, and lets you place non-solid blocks between bookshelves and the table without affecting enchantment level.
 
 ## Requirements
 
